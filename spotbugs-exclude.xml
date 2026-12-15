@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs findings that are false positives for Spring code. Keep this list short and explain each entry. -->
+<FindBugsFilter>
+    <!-- Spring injects collaborators through constructors; storing them is the point. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>

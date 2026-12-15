@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: policy-engine
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/app}
+    username: ${DATABASE_USER:app}
+    password: ${DATABASE_PASSWORD:app}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:20}
+  mvc:
+    problemdetails:
+      enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+policy:
+  # Sent as X-Admin-Key to /admin/tenants. Set POLICY_ADMIN_KEY outside local development.
+  admin-key: ${POLICY_ADMIN_KEY:local-admin-key}
+
+decision:
+  cache:
+    enabled: ${DECISION_CACHE_ENABLED:true}
+    max-entries: ${DECISION_CACHE_MAX_ENTRIES:100000}
+
+audit:
+  # Ed25519 key that signs checkpoints: base64 PKCS#8 inline, or a file created on first start.
+  signing-key: ${AUDIT_SIGNING_KEY:}
+  signing-key-file: ${AUDIT_SIGNING_KEY_FILE:}
+  # Retired public keys (base64 X.509, comma-separated) whose old checkpoints should still verify.
+  trusted-public-keys: ${AUDIT_TRUSTED_PUBLIC_KEYS:}
+  checkpoint-interval: ${AUDIT_CHECKPOINT_INTERVAL:PT1M}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /docs

@@ -1,0 +1,46 @@
+# `make up` builds the app, starts both services and waits for their health checks.
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-app}
+      DATABASE_USER: ${POSTGRES_USER:-app}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POLICY_ADMIN_KEY: ${POLICY_ADMIN_KEY:-local-admin-key}
+      AUDIT_CHECKPOINT_INTERVAL: ${AUDIT_CHECKPOINT_INTERVAL:-PT1M}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    volumes:
+      # The checkpoint signing key, kept apart from the database on purpose. See docs/decisions/0005.
+      - keys:/var/lib/policy-engine
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    healthcheck:
+      # The JRE image has no curl; bash's /dev/tcp is enough for a readiness probe.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  db-data:
+  keys:
